@@ -1,0 +1,35 @@
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+
+type Theme = "dark" | "light";
+interface ThemeCtx {
+  theme: Theme;
+  toggle: () => void;
+}
+const Ctx = createContext<ThemeCtx | null>(null);
+
+export function ThemeProvider({ children }: { children: ReactNode }) {
+  const [theme, setTheme] = useState<Theme>("dark");
+
+  useEffect(() => {
+    const stored = (typeof window !== "undefined" && localStorage.getItem("theme")) as Theme | null;
+    if (stored === "light" || stored === "dark") setTheme(stored);
+  }, []);
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    document.documentElement.classList.toggle("dark", theme === "dark");
+    localStorage.setItem("theme", theme);
+  }, [theme]);
+
+  return (
+    <Ctx.Provider value={{ theme, toggle: () => setTheme((t) => (t === "dark" ? "light" : "dark")) }}>
+      {children}
+    </Ctx.Provider>
+  );
+}
+
+export function useTheme() {
+  const ctx = useContext(Ctx);
+  if (!ctx) throw new Error("useTheme must be within ThemeProvider");
+  return ctx;
+}
